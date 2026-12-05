@@ -335,7 +335,7 @@ struct DopamineProgressBar: View {
                 Capsule().fill(palette.primary.opacity(0.10))
                 Capsule()
                     .fill(palette.primary.opacity(0.70))
-                    .frame(width: max(0, min(1, value)) * proxy.size.width)
+                    .frame(width: CGFloat(max(0, min(1, value))) * proxy.size.width)
                     .animation(.easeOut(duration: 0.35), value: value)
             }
         }
