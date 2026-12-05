@@ -10,6 +10,8 @@ Payload/
 # Local reference material (not part of the app)
 reference-dopamine/
 inspect/
+artifacts/
+Screenshots/
 
 # Local tooling and analysis artifacts
 tools/

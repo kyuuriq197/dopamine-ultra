@@ -139,7 +139,130 @@ final class AppModel: ObservableObject {
            let history = try? JSONDecoder().decode([RunRecord].self, from: data) {
             runHistory = Array(history.prefix(8))
         }
+
+        #if DEBUG
+        configureDebugPreviewIfNeeded()
+        #endif
     }
+
+    #if DEBUG
+    /// Drives deterministic screenshots from CI via `-duPreview <name>`.
+    /// This code is compiled only into Debug builds and never modifies the device.
+    private func configureDebugPreviewIfNeeded() {
+        guard let raw = UserDefaults.standard.string(forKey: "duPreview") else { return }
+
+        language = raw.hasSuffix("-en") ? .english : .russian
+        var name = raw
+            .replacingOccurrences(of: "-ru", with: "")
+            .replacingOccurrences(of: "-en", with: "")
+        appearance = name.contains("light") ? .light : .dark
+        name = name
+            .replacingOccurrences(of: "-light", with: "")
+            .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+
+        switch name {
+        case "launch":
+            break
+        case "main":
+            configureReadyPreview()
+        case "settings":
+            configureReadyPreview()
+            sheet = .settings
+        case "credits":
+            configureReadyPreview()
+            sheet = .credits
+        case "environment":
+            configureReadyPreview()
+            sheet = .environment
+        case "package":
+            isLaunchPresented = false
+            selectedManagers = []
+            rootState = .idle
+            bootstrapState = .idle
+            environmentState = .idle
+            showPackageManagerPicker = true
+        case "sim":
+            configureSimulationPreview(failed: false)
+        case "failure":
+            configureSimulationPreview(failed: true)
+        case "success":
+            configureSuccessPreview()
+        default:
+            break
+        }
+    }
+
+    private func configureReadyPreview() {
+        if selectedManagers.isEmpty {
+            selectedManagers.insert(PackageManagerOption.all[0].id)
+        }
+        isLaunchPresented = false
+        isJailbroken = true
+        jailbrokenAt = Date()
+        progress = 100
+        logs = []
+        lastFailureMessage = nil
+        rootState = .ready
+        bootstrapState = .ready
+        environmentState = .ready
+        simulationState = .idle
+    }
+
+    private func configureSimulationPreview(failed: Bool) {
+        isLaunchPresented = false
+        if selectedManagers.isEmpty {
+            selectedManagers.insert(PackageManagerOption.all[0].id)
+        }
+        let steps: [(String, LogState)] = [
+            ("log.demoInit", .completed),
+            ("log.kernel", .completed),
+            ("log.kexploit", .completed),
+            ("log.oobpci", .completed),
+            ("log.rw", .completed),
+            ("log.patch", .completed),
+            ("log.pac", .completed),
+            ("log.ppl", failed ? .failed : .running)
+        ]
+        logs = steps.map { LogEntry(text: t($0.0), state: $0.1) }
+        progress = 51
+        rootState = .ready
+        bootstrapState = .idle
+        environmentState = failed ? .failed : .idle
+        isJailbroken = false
+        jailbrokenAt = nil
+        if failed {
+            failureStageKey = "log.ppl"
+            lastFailureMessage = tf("sim.failureMessage", t("log.ppl"))
+            simulationState = .failed
+        } else {
+            failureStageKey = nil
+            lastFailureMessage = nil
+            simulationState = .running
+        }
+    }
+
+    private func configureSuccessPreview() {
+        isLaunchPresented = false
+        if selectedManagers.isEmpty {
+            selectedManagers.insert(PackageManagerOption.all[0].id)
+        }
+        let keys = [
+            "log.demoInit", "log.kernel", "log.kexploit", "log.oobpci",
+            "log.rw", "log.patch", "log.pac", "log.ppl", "log.env",
+            "log.trustcache", "log.managers", "log.reboot", "log.done"
+        ]
+        logs = keys.map { LogEntry(text: t($0), state: .success) }
+        progress = 100
+        rootState = .ready
+        bootstrapState = .ready
+        environmentState = .ready
+        isJailbroken = true
+        jailbrokenAt = Date()
+        failureStageKey = nil
+        lastFailureMessage = nil
+        simulationState = .succeeded
+    }
+    #endif
 
     // MARK: - Localization
 
