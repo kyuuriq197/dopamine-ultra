@@ -1,0 +1,20 @@
+# Build output
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.ipa
+*.zip
+Payload/
+
+# Local reference material (not part of the app)
+reference-dopamine/
+inspect/
+
+# Local tooling and analysis artifacts
+tools/
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
